@@ -32,7 +32,7 @@ jobs:
       - name: Lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12.2
+          version: v2.16.0
 
   # Surfaces deprecated config and packaging breakage here rather than at tag
   # time, when the only signal is a failed release.
