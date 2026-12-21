@@ -48,6 +48,16 @@ func testSessions() []db.Session {
 	}
 }
 
+// newTestModel pins TERM: without it (as in CI) the renderer may patch a line
+// with insert-mode escapes, so a changed string never appears whole in the output.
+func newTestModel(tb testing.TB, m Model) *teatest.TestModel {
+	tb.Helper()
+	return teatest.NewTestModel(tb, m,
+		teatest.WithInitialTermSize(120, 40),
+		teatest.WithProgramOptions(tea.WithEnvironment([]string{"TERM=xterm-256color"})),
+	)
+}
+
 func waitForOutput(tb testing.TB, tm *teatest.TestModel, s string) {
 	tb.Helper()
 	teatest.WaitFor(tb, tm.Output(), func(bts []byte) bool {
@@ -67,7 +77,7 @@ func keyCode(c rune) tea.KeyPressMsg {
 
 func TestModelStartsAndQuits(t *testing.T) {
 	m := testModel(testSessions())
-	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(120, 40))
+	tm := newTestModel(t, m)
 	waitForOutput(t, tm, "resume")
 	tm.Send(keyPress('q'))
 	tm.WaitFinished(t, teatest.WithFinalTimeout(3*time.Second))
@@ -76,7 +86,7 @@ func TestModelStartsAndQuits(t *testing.T) {
 func TestModelShowsAllSessions(t *testing.T) {
 	sessions := testSessions()
 	m := testModel(sessions)
-	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(120, 40))
+	tm := newTestModel(t, m)
 	// All three sessions should appear in the table
 	waitForOutput(t, tm, "First session")
 	tm.Send(keyPress('q'))
@@ -85,7 +95,7 @@ func TestModelShowsAllSessions(t *testing.T) {
 
 func TestFilterInput(t *testing.T) {
 	m := testModel(testSessions())
-	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(120, 40))
+	tm := newTestModel(t, m)
 	waitForOutput(t, tm, "resume")
 
 	// Open filter and type text via individual key messages
@@ -107,7 +117,7 @@ func TestFilterInput(t *testing.T) {
 
 func TestDetailToggle(t *testing.T) {
 	m := testModel(testSessions())
-	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(120, 40))
+	tm := newTestModel(t, m)
 
 	// Detail pane is visible on launch
 	waitForOutput(t, tm, "Folder:")
@@ -122,7 +132,7 @@ func TestDetailToggle(t *testing.T) {
 
 func TestNavigation(t *testing.T) {
 	m := testModel(testSessions())
-	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(120, 40))
+	tm := newTestModel(t, m)
 	waitForOutput(t, tm, "resume")
 
 	// Move down, open detail to verify cursor moved
@@ -144,7 +154,7 @@ func TestNavigation(t *testing.T) {
 
 func TestProjectPicker(t *testing.T) {
 	m := testModel(testSessions())
-	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(120, 40))
+	tm := newTestModel(t, m)
 	waitForOutput(t, tm, "resume")
 
 	// Open picker
